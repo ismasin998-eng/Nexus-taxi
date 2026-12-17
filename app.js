@@ -1,0 +1,30 @@
+const $=id=>document.getElementById(id);
+const KEY="nexusTaxiDataV1", todayKey=()=>new Date().toLocaleDateString("sv-SE");
+const defaults={entries:[],shifts:[],activeShift:null,note:"",name:"",goal:5000,currency:"₽"};
+let data;try{data={...defaults,...JSON.parse(localStorage.getItem(KEY)||"{}")};}catch{data={...defaults};}
+let entryType="income";
+function save(){localStorage.setItem(KEY,JSON.stringify(data));render();}
+function money(n){return Math.round(n).toLocaleString("ru-RU")+" "+data.currency;}
+function dateLabel(){return new Date().toLocaleDateString("ru-RU",{weekday:"long",day:"numeric",month:"long"});}
+function todayEntries(){return data.entries.filter(x=>x.date===todayKey());}
+function totals(){const e=todayEntries(),income=e.filter(x=>x.type==="income").reduce((s,x)=>s+x.amount,0),expenses=e.filter(x=>x.type==="expense").reduce((s,x)=>s+x.amount,0);return{income,expenses,net:income-expenses,trips:e.filter(x=>x.type==="income").length};}
+function duration(){return data.activeShift?Math.max(0,Date.now()-data.activeShift.start):0;}
+function fmtDuration(ms){const m=Math.floor(ms/60000);return Math.floor(m/60)+"ч "+String(m%60).padStart(2,"0")+"м";}
+function render(){const t=totals();$("todayLabel").textContent=dateLabel().toUpperCase();$("todayIncome").textContent=Math.round(t.income).toLocaleString("ru-RU");$("mainCurrency").textContent=" "+data.currency;$("goalValue").textContent=Number(data.goal||0).toLocaleString("ru-RU");$("goalCurrency").textContent=data.currency;$("goalProgress").style.width=Math.min(100,data.goal>0?t.income/data.goal*100:0)+"%";$("tripCount").textContent=t.trips;$("todayExpenses").textContent=money(t.expenses);$("netIncome").textContent=money(t.net);$("workTime").textContent=fmtDuration(duration());$("shiftState").textContent=data.activeShift?"Смена идёт":"Смена не начата";$("shiftText").textContent=data.activeShift?"Смена идёт":"Смена не начата";$("shiftSubtext").textContent=data.activeShift?"Начало: "+new Date(data.activeShift.start).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"}):"Начните смену, чтобы учитывать время";$("shiftBtn").textContent=data.activeShift?"Завершить смену":"Начать смену";$("shiftBtn").classList.toggle("running",!!data.activeShift);$("statusPill").innerHTML=data.activeShift?"<i>●</i> Смена идёт":"<i>●</i> Не на линии";$("driverNote").value=data.note||"";const list=[...todayEntries()].reverse().slice(0,5);$("historyList").innerHTML=list.length?list.map(x=>'<div class="history-item"><div class="history-left"><div class="history-symbol '+(x.type==="expense"?"expense":"")+'">'+(x.type==="expense"?"−":"+")+'</div><div><b>'+escapeHtml(x.comment||(x.type==="income"?"Доход":"Расход"))+'</b><small>'+new Date(x.created).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"})+'</small></div></div><div class="history-value '+(x.type==="expense"?"expense":"")+'">'+(x.type==="expense"?"−":"+")+money(x.amount)+'</div></div>').join(""):'<div class="empty-state">Пока записей нет. Добавьте первый доход или расход.</div>';}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function toast(msg){const el=$("toast");el.textContent=msg;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),2200);}
+function openEntry(type){entryType=type;$("dialogTitle").textContent=type==="income"?"Добавить доход":"Добавить расход";$("dialogEyebrow").textContent=type==="income"?"НОВЫЙ ДОХОД":"НОВЫЙ РАСХОД";$("entryAmount").value="";$("entryComment").value="";$("entryDialog").showModal();}
+$("addIncomeBtn").onclick=()=>openEntry("income");$("addExpenseBtn").onclick=()=>openEntry("expense");
+$("entryForm").onsubmit=e=>{e.preventDefault();const amount=Number($("entryAmount").value);if(!Number.isFinite(amount)||amount<=0){toast("Введите корректную сумму");return;}data.entries.push({id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),type:entryType,amount,comment:$("entryComment").value.trim(),date:todayKey(),created:Date.now()});$("entryDialog").close();save();toast("Запись добавлена");};
+$("shiftBtn").onclick=()=>{if(data.activeShift){data.shifts.push({start:data.activeShift.start,end:Date.now(),date:todayKey()});data.activeShift=null;toast("Смена завершена");}else{data.activeShift={start:Date.now()};toast("Смена началась");}save();};
+function openSettings(){$("driverName").value=data.name||"";$("dailyGoal").value=data.goal;$("currency").value=data.currency;$("settingsDialog").showModal();}
+$("settingsBtn").onclick=openSettings;$("navSettings").onclick=openSettings;
+$("settingsDialog").onsubmit=e=>{e.preventDefault();data.name=$("driverName").value.trim();data.goal=Math.max(0,Number($("dailyGoal").value)||0);data.currency=$("currency").value;$("settingsDialog").close();save();toast("Настройки сохранены");};
+function showInfo(title,content){$("infoTitle").textContent=title;$("infoContent").innerHTML=content;$("infoDialog").showModal();}
+function showHistory(){const items=[...data.entries].reverse();showInfo("История операций",items.length?items.map(x=>'<p><strong>'+(x.type==="income"?"Доход":"Расход")+": "+money(x.amount)+'</strong><br>'+escapeHtml(x.comment||"Без комментария")+' · '+new Date(x.created).toLocaleString("ru-RU")+"</p>").join(""):"Записей пока нет.");}
+$("allHistoryBtn").onclick=showHistory;$("navHistory").onclick=showHistory;
+$("navStats").onclick=()=>{const t=totals();showInfo("Статистика за сегодня",'<p>Доход: <strong>'+money(t.income)+'</strong></p><p>Расходы: <strong>'+money(t.expenses)+'</strong></p><p>Чистый доход: <strong>'+money(t.net)+'</strong></p><p>Записи о доходах: <strong>'+t.trips+'</strong></p><p>Время смены: <strong>'+fmtDuration(duration())+'</strong></p>');};
+$("driverNote").oninput=()=>{data.note=$("driverNote").value;localStorage.setItem(KEY,JSON.stringify(data));$("noteSaved").textContent="Сохранено";};
+setInterval(()=>{if(data.activeShift){$("workTime").textContent=fmtDuration(duration());}},30000);
+if("serviceWorker"in navigator&&location.protocol!=="file:"){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));}
+render();

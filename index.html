@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#080d18">
+  <meta name="description" content="NEXUS TAXI — личный учебный журнал">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <title>NEXUS TAXI</title>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand"><div class="brand-mark">N</div><div><b>NEXUS <span>TAXI</span></b><small>ЛИЧНЫЙ ЖУРНАЛ</small></div></div>
+      <button class="icon-btn" id="settingsBtn" aria-label="Настройки">⚙</button>
+    </header>
+    <main>
+      <section class="welcome">
+        <div><p class="eyebrow" id="todayLabel">МОЯ СМЕНА</p><h1>Добро пожаловать!</h1><p class="muted">Ваш дневной обзор</p></div>
+        <div class="status-pill" id="statusPill"><i>●</i> Не на линии</div>
+      </section>
+      <section class="hero-card">
+        <div class="hero-head"><span>ЗАРАБОТОК СЕГОДНЯ</span><span class="live-dot">● СЕГОДНЯ</span></div>
+        <div class="amount"><span id="todayIncome">0</span><small id="mainCurrency"> ₽</small></div>
+        <div class="hero-foot"><span>Цель на день</span><b><span id="goalValue">5 000</span> <span id="goalCurrency">₽</span></b></div>
+        <div class="progress"><div id="goalProgress"></div></div>
+        <div class="hero-actions"><button class="primary-btn" id="addIncomeBtn">＋ Добавить доход</button><button class="ghost-btn" id="addExpenseBtn">− Расход</button></div>
+      </section>
+      <section class="stats-grid">
+        <article class="stat-card"><div class="stat-icon blue">↗</div><small>Записи о доходах</small><strong id="tripCount">0</strong><span>за сегодня</span></article>
+        <article class="stat-card"><div class="stat-icon purple">◷</div><small>Время смены</small><strong id="workTime">0ч 00м</strong><span id="shiftState">Смена не начата</span></article>
+        <article class="stat-card"><div class="stat-icon green">₽</div><small>Расходы</small><strong id="todayExpenses">0 ₽</strong><span>за сегодня</span></article>
+        <article class="stat-card"><div class="stat-icon orange">◆</div><small>Чистый доход</small><strong id="netIncome">0 ₽</strong><span>доход минус расходы</span></article>
+      </section>
+      <section class="section-card">
+        <div class="section-title"><div><p class="eyebrow">РАБОЧИЙ ДЕНЬ</p><h2>Управление сменой</h2></div><span class="calendar-icon">▦</span></div>
+        <div class="shift-row"><div><b id="shiftText">Смена не начата</b><small id="shiftSubtext">Начните смену, чтобы учитывать время</small></div><button class="start-btn" id="shiftBtn">Начать смену</button></div>
+      </section>
+      <section class="section-card">
+        <div class="section-title"><div><p class="eyebrow">ПОСЛЕДНИЕ ЗАПИСИ</p><h2>История операций</h2></div><button class="text-btn" id="allHistoryBtn">Вся история →</button></div>
+        <div id="historyList" class="history-list"><div class="empty-state">Пока записей нет.</div></div>
+      </section>
+      <section class="section-card quick-note">
+        <div class="section-title"><div><p class="eyebrow">ПОЛЕЗНОЕ</p><h2>Заметка</h2></div><span>✎</span></div>
+        <textarea id="driverNote" placeholder="Ваша заметка..."></textarea>
+        <div class="note-footer"><small>Сохраняется на этом устройстве</small><span id="noteSaved">Сохранено</span></div>
+      </section>
+    </main>
+    <nav class="bottom-nav">
+      <button class="nav-item active"><span>⌂</span>Главная</button>
+      <button class="nav-item" id="navHistory"><span>▤</span>История</button>
+      <button class="nav-item" id="navStats"><span>▥</span>Статистика</button>
+      <button class="nav-item" id="navSettings"><span>⚙</span>Профиль</button>
+    </nav>
+  </div>
+  <dialog id="entryDialog"><form method="dialog" id="entryForm">
+    <div class="dialog-head"><div><p class="eyebrow" id="dialogEyebrow">НОВАЯ ЗАПИСЬ</p><h2 id="dialogTitle">Добавить доход</h2></div><button class="close-btn" value="cancel" aria-label="Закрыть">×</button></div>
+    <label>Сумма<input id="entryAmount" type="number" min="1" step="1" inputmode="decimal" placeholder="Например, 850" required></label>
+    <label>Комментарий<input id="entryComment" maxlength="80" placeholder="Комментарий"></label>
+    <button class="primary-btn full" id="saveEntryBtn" value="default">Сохранить</button>
+  </form></dialog>
+  <dialog id="settingsDialog"><form method="dialog">
+    <div class="dialog-head"><div><p class="eyebrow">ПЕРСОНАЛИЗАЦИЯ</p><h2>Настройки</h2></div><button class="close-btn" value="cancel">×</button></div>
+    <label>Имя<input id="driverName" maxlength="30" placeholder="Ваше имя"></label>
+    <label>Цель за день<input id="dailyGoal" type="number" min="0" step="100" placeholder="5000"></label>
+    <label>Валюта<select id="currency"><option value="₽">Российский рубль (₽)</option><option value="kr">Шведская крона (kr)</option><option value="$">Доллар ($)</option></select></label>
+    <button class="primary-btn full" id="saveSettingsBtn" value="default">Сохранить настройки</button>
+  </form></dialog>
+  <dialog id="infoDialog"><form method="dialog"><div class="dialog-head"><div><p class="eyebrow">NEXUS TAXI</p><h2 id="infoTitle">Информация</h2></div><button class="close-btn" value="cancel">×</button></div><div id="infoContent" class="info-content"></div><button class="primary-btn full" value="cancel">Понятно</button></form></dialog>
+  <div class="toast" id="toast"></div>
+  <script src="app.js"></script>
+</body>
+</html>
